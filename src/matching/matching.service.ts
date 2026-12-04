@@ -16,7 +16,7 @@ interface Filter {
   skillIds?: number[];
 }
 
-interface MatchedSkill {
+export interface MatchedSkill {
   skillId: number;
   description: string;
   category: { id: number; name: string };
