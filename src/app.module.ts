@@ -22,6 +22,7 @@ import { PaymentsModule } from './payments/payments.module.js';
 import { CompaniesModule } from './companies/companies.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { PendingModule } from './me/pending.module.js';
 
 @Module({
   imports: [
@@ -74,6 +75,9 @@ import { AdminModule } from './admin/admin.module.js';
 
     TasksModule,
     AdminModule,
+
+      
+    PendingModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

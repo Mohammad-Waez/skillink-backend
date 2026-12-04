@@ -13,6 +13,16 @@ enum Role {
    COMPANY 
    ADMIN 
    }
+
+enum OfferType { 
+  LESSON 
+  
+  SERVICE 
+  }
+
+
+
+
 enum SessionPreference { 
   ONLINE 
 IN_PERSON 
@@ -175,6 +185,8 @@ model Request {
   offerHours        Int?
   offerDeliveryDays Int?
   offerSessionType  SessionType?
+    offerType         OfferType?
+  offerLessonAt     DateTime?
   expiresAt         DateTime
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
@@ -198,6 +210,12 @@ model Agreement {
   hours         Int
   deliveryDate  DateTime
   sessionType   SessionType
+    type             OfferType @default(SERVICE)
+  deliveryNote     String?
+  deliveryFileKey  String?
+  deliveryFileName String?
+  deliveryFileMime String?
+  deliveryFileSize Int?
   status        AgreementStatus @default(ACTIVE)
   deliveredAt   DateTime?
   autoConfirmAt DateTime?

@@ -8,6 +8,8 @@
   "type": "module",
   "scripts": {
     "seed": "tsx prisma/seed.ts",
+    "seed:demo": "ts-node prisma/seed-demo.ts",
+"seed:demo:dry": "ts-node prisma/seed-demo.ts --dry",
     "build": "prisma generate && nest build",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",

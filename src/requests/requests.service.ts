@@ -27,7 +27,7 @@ const requestInclude = {
 } satisfies Prisma.RequestInclude;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
+const HOUR_MS = 60 * 60 * 1000;
 @Injectable()
 export class RequestsService {
   constructor(
@@ -105,15 +105,37 @@ export class RequestsService {
   }
 
   // المقدم: يعرض
+  // المقدم: يعرض (خدمة بأيام تسليم، أو درس بموعد محدد)
   async offer(providerId: number, id: number, dto: MakeOfferDto) {
     const req = await this.getForProvider(providerId, id);
     await this.ensureNotExpired(req);
 
+    if (dto.type === 'SERVICE' && dto.lessonAt !== undefined) {
+      throw new BadRequestException('lessonAt is only for lessons');
+    }
+    if (dto.type === 'LESSON' && dto.deliveryDays !== undefined) {
+      throw new BadRequestException('deliveryDays is only for services');
+    }
+
+    let lessonAt: Date | null = null;
+    if (dto.type === 'LESSON') {
+      lessonAt = new Date(dto.lessonAt!);
+      const now = Date.now();
+      if (lessonAt.getTime() < now + HOUR_MS) {
+        throw new BadRequestException('The lesson must be at least one hour from now');
+      }
+      if (lessonAt.getTime() > now + 90 * DAY_MS) {
+        throw new BadRequestException('The lesson must be within 90 days');
+      }
+    }
+
     const days = await this.settings.getInt('REQUEST_REPLY_DAYS');
     await this.transition(id, 'PENDING', {
       status: 'OFFERED',
+      offerType: dto.type,
       offerHours: dto.hours,
-      offerDeliveryDays: dto.deliveryDays,
+      offerDeliveryDays: dto.type === 'SERVICE' ? dto.deliveryDays! : null,
+      offerLessonAt: lessonAt,
       offerSessionType: dto.sessionType,
       expiresAt: new Date(Date.now() + days * DAY_MS),
     });

@@ -27,6 +27,11 @@ const disputeInclude = {
       sessionType: true,
       deliveryDate: true,
       deliveredAt: true,
+      type: true,
+      deliveryNote: true,
+      deliveryFileName: true,
+      deliveryFileMime: true,
+      deliveryFileSize: true,
       request: { select: { description: true } },
       student: { select: { id: true, name: true } },
       provider: { select: { id: true, name: true } },
@@ -61,7 +66,9 @@ export class DisputesService {
         data: { status: 'DISPUTED' },
       });
       if (count === 0) {
-        throw new ConflictException('Only a delivered agreement can be disputed');
+        throw new ConflictException(
+          'Only a delivered agreement can be disputed',
+        );
       }
 
       const dispute = await tx.dispute.create({
@@ -178,7 +185,8 @@ export class DisputesService {
       include: disputeInclude,
     });
     const isParty =
-      !!d && (d.agreement.studentId === user.id || d.agreement.providerId === user.id);
+      !!d &&
+      (d.agreement.studentId === user.id || d.agreement.providerId === user.id);
     if (!d || (user.role !== 'ADMIN' && !isParty)) {
       throw new NotFoundException('Dispute not found');
     }
@@ -239,11 +247,17 @@ export class DisputesService {
       },
     };
   }
-
   private present(d: DisputeFull) {
     const readyForDecision =
       d.status === 'OPEN' ||
       (d.status === 'AWAITING_PROVIDER' && d.replyDeadline <= new Date());
-    return { ...d, readyForDecision };
+    return {
+      ...d,
+      readyForDecision,
+      agreement: {
+        ...d.agreement,
+        hasDeliveryFile: !!d.agreement.deliveryFileName,
+      },
+    };
   }
 }

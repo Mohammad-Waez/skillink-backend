@@ -4,11 +4,23 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  StreamableFile,
 } from '@nestjs/common';
-import { Prisma, AgreementStatus } from '../generated/prisma/client.js';
+import { createReadStream } from 'fs';
+import { access } from 'fs/promises';
+import { basename, join } from 'path';
+import type { AuthUser } from '../common/types/auth-user.js';
+import { AgreementStatus, Prisma } from '../generated/prisma/client.js';
 import { HoursService, Tx } from '../hours/hours.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
+import {
+  cleanOriginalName,
+  DELIVERY_DIR,
+  removeFile,
+  verifyDeliveryFile,
+} from './delivery.upload.js';
+import { DeliverDto } from './dto/deliver.dto.js';
 import { ListAgreementsDto } from './dto/list-agreements.dto.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -39,7 +51,6 @@ type AgreementFull = Prisma.AgreementGetPayload<{ include: typeof agreementInclu
 
 @Injectable()
 export class AgreementsService {
-
   private readonly logger = new Logger(AgreementsService.name);
 
   constructor(
@@ -73,9 +84,20 @@ export class AgreementsService {
       throw new BadRequestException('Provider account is not available');
     }
 
+    const type = req.offerType ?? 'SERVICE';
     const hours = req.offerHours!;
-    const days = req.offerDeliveryDays!;
     const sessionType = req.offerSessionType!;
+
+    // الدرس: الموعد هو موعد الجلسة. الخدمة: أيام التسليم من لحظة القبول
+    let deliveryDate: Date;
+    if (type === 'LESSON') {
+      deliveryDate = req.offerLessonAt!;
+      if (deliveryDate.getTime() <= Date.now()) {
+        throw new BadRequestException('The lesson time has already passed');
+      }
+    } else {
+      deliveryDate = new Date(Date.now() + req.offerDeliveryDays! * DAY_MS);
+    }
 
     const agreementId = await this.prisma.$transaction(async (tx) => {
       // يمنع القبول المزدوج لنفس العرض
@@ -93,8 +115,9 @@ export class AgreementsService {
           studentId: req.studentId,
           providerId: req.providerId,
           hours,
+          type,
           sessionType,
-          deliveryDate: new Date(Date.now() + days * DAY_MS),
+          deliveryDate,
         },
       });
 
@@ -106,20 +129,57 @@ export class AgreementsService {
     return this.findOne(studentId, agreementId);
   }
 
-  // المقدم: تم التسليم
-  async deliver(providerId: number, id: number) {
-    const a = await this.getParty(id, providerId, 'provider');
-    const days = await this.settings.getInt('AUTO_CONFIRM_DAYS');
+  // المقدم: تم التسليم (خدمة: ملف إلزامي) أو تمت الجلسة (درس: بعد موعدها)
+  async deliver(
+    providerId: number,
+    id: number,
+    dto: DeliverDto,
+    file?: Express.Multer.File,
+  ) {
+    try {
+      const a = await this.getParty(id, providerId, 'provider');
 
-    await this.moveStatus(this.prisma, a.id, 'ACTIVE', {
-      status: 'DELIVERED',
-      deliveredAt: new Date(),
-      autoConfirmAt: new Date(Date.now() + days * DAY_MS),
-    });
+      if (a.type === 'LESSON') {
+        if (file) {
+          throw new BadRequestException('A lesson does not take a delivery file');
+        }
+        if (a.deliveryDate > new Date()) {
+          throw new BadRequestException(
+            'You can mark the lesson as done only after its scheduled time',
+          );
+        }
+      } else {
+        if (!file) {
+          throw new BadRequestException('A delivery file is required for a service');
+        }
+        await verifyDeliveryFile(file);
+      }
+
+      const days = await this.settings.getInt('AUTO_CONFIRM_DAYS');
+
+      await this.moveStatus(this.prisma, a.id, 'ACTIVE', {
+        status: 'DELIVERED',
+        deliveredAt: new Date(),
+        autoConfirmAt: new Date(Date.now() + days * DAY_MS),
+        deliveryNote: dto.note || null,
+        ...(file
+          ? {
+              deliveryFileKey: file.filename,
+              deliveryFileName: cleanOriginalName(file.originalname),
+              deliveryFileMime: file.mimetype,
+              deliveryFileSize: file.size,
+            }
+          : {}),
+      });
+    } catch (e) {
+      // لا نترك ملفاً يتيماً على القرص عند أي فشل
+      if (file) await removeFile(file.path);
+      throw e;
+    }
     return this.findOne(providerId, id);
   }
 
-  // الطالب: تأكيد الاستلام
+  // الطالب: تأكيد الاستلام (أو حضور الدرس)
   async confirm(studentId: number, id: number) {
     const a = await this.getParty(id, studentId, 'student');
 
@@ -133,7 +193,7 @@ export class AgreementsService {
     return this.findOne(studentId, id);
   }
 
-  // إلغاء: المقدم قبل التسليم، أو الطالب بعد انتهاء الموعد
+  // إلغاء: المقدم قبل التسليم، أو الطالب بعد انتهاء الموعد (موعد التسليم أو موعد الجلسة)
   async cancel(userId: number, id: number) {
     const a = await this.prisma.agreement.findUnique({ where: { id } });
     if (!a || (a.studentId !== userId && a.providerId !== userId)) {
@@ -190,6 +250,70 @@ export class AgreementsService {
     return this.present(userId, a);
   }
 
+  // تحميل ملف التسليم: الطالب أو المقدم أو الأدمن فقط
+  async getDeliveryFile(user: AuthUser, id: number) {
+    const a = await this.prisma.agreement.findUnique({
+      where: { id },
+      select: {
+        studentId: true,
+        providerId: true,
+        deliveryFileKey: true,
+        deliveryFileName: true,
+        deliveryFileMime: true,
+        deliveryFileSize: true,
+      },
+    });
+    const isParty = !!a && (a.studentId === user.id || a.providerId === user.id);
+    if (!a || (user.role !== 'ADMIN' && !isParty)) {
+      throw new NotFoundException('Agreement not found');
+    }
+    if (!a.deliveryFileKey) {
+      throw new NotFoundException('This agreement has no delivery file');
+    }
+
+    // basename يمنع أي محاولة للخروج من مجلد التسليمات
+    const path = join(DELIVERY_DIR, basename(a.deliveryFileKey));
+    try {
+      await access(path);
+    } catch {
+      throw new NotFoundException('The delivery file is missing on the server');
+    }
+
+    const name = a.deliveryFileName ?? 'delivery';
+    return new StreamableFile(createReadStream(path), {
+      type: a.deliveryFileMime ?? 'application/octet-stream',
+      disposition: `attachment; filename="delivery"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      length: a.deliveryFileSize ?? undefined,
+    });
+  }
+
+  // تُستدعى من المهمة المجدولة: تأكيد استلام تلقائي بعد انتهاء المهلة
+  async autoConfirmDue() {
+    const due = await this.prisma.agreement.findMany({
+      where: { status: 'DELIVERED', autoConfirmAt: { lte: new Date() } },
+    });
+
+    let confirmed = 0;
+    for (const a of due) {
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          await this.moveStatus(tx, a.id, 'DELIVERED', {
+            status: 'COMPLETED',
+            completedAt: new Date(),
+          });
+          await this.hours.settle(tx, a, a.hours);
+        });
+        confirmed++;
+      } catch (e) {
+        // Conflict = الطالب أكد أو اعترض في نفس اللحظة، وهذا طبيعي
+        if (!(e instanceof ConflictException)) {
+          this.logger.error(`Auto-confirm failed for agreement ${a.id}`, e as Error);
+        }
+      }
+    }
+    return confirmed;
+  }
+
   // ---------- helpers ----------
 
   private async getParty(id: number, userId: number, side: 'student' | 'provider') {
@@ -218,41 +342,19 @@ export class AgreementsService {
     }
   }
 
-  // رقم هاتف الطرف الآخر ومكانه يظهران بعد الاتفاقية فقط
+  // رقم هاتف الطرف الآخر ومكانه يظهران بعد الاتفاقية فقط، ومفتاح الملف الداخلي لا يُكشف أبداً
   private present(userId: number, a: AgreementFull) {
+    const { deliveryFileKey, ...rest } = a;
     const showContact = a.status !== 'CANCELLED';
     const shape = (u: AgreementFull['student']) => {
-      const { phone, location, ...rest } = u;
-      return showContact && u.id !== userId ? { ...rest, phone, location } : rest;
+      const { phone, location, ...others } = u;
+      return showContact && u.id !== userId ? { ...others, phone, location } : others;
     };
-    return { ...a, student: shape(a.student), provider: shape(a.provider) };
-  }
-
-
-    // تُستدعى من المهمة المجدولة: تأكيد استلام تلقائي بعد انتهاء المهلة
-  async autoConfirmDue() {
-    const due = await this.prisma.agreement.findMany({
-      where: { status: 'DELIVERED', autoConfirmAt: { lte: new Date() } },
-    });
-
-    let confirmed = 0;
-    for (const a of due) {
-      try {
-        await this.prisma.$transaction(async (tx) => {
-          await this.moveStatus(tx, a.id, 'DELIVERED', {
-            status: 'COMPLETED',
-            completedAt: new Date(),
-          });
-          await this.hours.settle(tx, a, a.hours);
-        });
-        confirmed++;
-      } catch (e) {
-        // Conflict = الطالب أكد أو اعترض في نفس اللحظة، وهذا طبيعي
-        if (!(e instanceof ConflictException)) {
-          this.logger.error(`Auto-confirm failed for agreement ${a.id}`, e as Error);
-        }
-      }
-    }
-    return confirmed;
+    return {
+      ...rest,
+      hasDeliveryFile: !!deliveryFileKey,
+      student: shape(a.student),
+      provider: shape(a.provider),
+    };
   }
 }
