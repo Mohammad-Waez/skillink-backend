@@ -11,36 +11,45 @@ import {
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import type { AuthUser } from '../common/types/auth-user.js';
+import { ApiDoc } from '../common/swagger/api-docs.js';
+import { ApiParam } from '@nestjs/swagger';
 import { DisputesService } from './disputes.service.js';
 import { CreateDisputeDto } from './dto/create-dispute.dto.js';
 import { ListDisputesDto } from './dto/list-disputes.dto.js';
 import { ReplyDisputeDto } from './dto/reply-dispute.dto.js';
+import { Role } from '../generated/prisma/client.js';
 
 @Controller('disputes')
 export class DisputesController {
   constructor(private readonly disputes: DisputesService) {}
 
-  @Roles('USER')
+  @Roles(Role.USER)
   @Post()
+  @ApiDoc('Open a dispute', 'Opens a dispute for an agreement and records the reason.', { status: 201 })
   open(@CurrentUser('id') userId: number, @Body() dto: CreateDisputeDto) {
     return this.disputes.open(userId, dto);
   }
 
-  @Roles('USER')
+  @Roles(Role.USER)
   @Get('mine')
+  @ApiDoc('List my disputes', 'Returns disputes involving the current user, optionally filtered by status; supports pagination.', { paginated: true })
   mine(@CurrentUser('id') userId: number, @Query() q: ListDisputesDto) {
     return this.disputes.listMine(userId, q);
   }
 
-  @Roles('USER', 'ADMIN')
+  @Roles(Role.USER, Role.ADMIN)
   @Get(':id')
+  @ApiDoc('Get dispute', 'Returns a dispute visible to the current user.')
+  @ApiParam({ name: 'id', type: Number, description: 'Dispute ID.' })
   findOne(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
     return this.disputes.findOne(user, id);
   }
 
-  @Roles('USER')
+  @Roles(Role.USER)
   @HttpCode(200)
   @Post(':id/reply')
+  @ApiDoc('Reply to dispute', 'Adds a reply to the specified dispute.')
+  @ApiParam({ name: 'id', type: Number, description: 'Dispute ID.' })
   reply(
     @CurrentUser('id') userId: number,
     @Param('id', ParseIntPipe) id: number,

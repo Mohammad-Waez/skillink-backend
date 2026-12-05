@@ -14,6 +14,8 @@ import { DecideDisputeDto } from './dto/decide-dispute.dto.js';
 import { ListDisputesDto } from './dto/list-disputes.dto.js';
 import { ReplyDisputeDto } from './dto/reply-dispute.dto.js';
 
+import { Role } from '../generated/prisma/client.js';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const disputeInclude = {
@@ -160,7 +162,7 @@ export class DisputesService {
       await this.hours.settle(tx, dispute.agreement, share);
     });
 
-    return this.findOne({ id: 0, role: 'ADMIN' }, id);
+    return this.findOne({ id: 0, role: Role.ADMIN }, id);
   }
 
   async listMine(userId: number, q: ListDisputesDto) {
@@ -187,7 +189,7 @@ export class DisputesService {
     const isParty =
       !!d &&
       (d.agreement.studentId === user.id || d.agreement.providerId === user.id);
-    if (!d || (user.role !== 'ADMIN' && !isParty)) {
+    if (!d || (user.role !== Role.ADMIN && !isParty)) {
       throw new NotFoundException('Dispute not found');
     }
     return this.present(d);

@@ -1,118 +1,386 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Skillink (مهارة بمهارة) — Backend API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+منصة يتبادل فيها الناس المهارات والخدمات **بالساعات بدل المال**. من يعلّم ساعتين يكسب رصيد ساعتين، فينفقه عند غيره على تصميم أو درس أو أي مهارة يحتاجها.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+> مشروع تدريبي (Freelancers Hub 3.0). كل عمليات الدفع فيه **محاكاة**، والتبادل الفردي بالساعات مجاني ولا تأخذ المنصة منه شيئاً.
 
-## Description
+---
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## المحتويات
 
-## Project setup
+1. [الميزات](#الميزات)
+2. [التقنيات](#التقنيات)
+3. [التشغيل السريع](#التشغيل-السريع)
+4. [متغيرات البيئة](#متغيرات-البيئة)
+5. [الأوامر](#الأوامر)
+6. [حسابات التجربة](#حسابات-التجربة)
+7. [هيكل المشروع](#هيكل-المشروع)
+8. [الأدوار والصلاحيات](#الأدوار-والصلاحيات)
+9. [قواعد العمل](#قواعد-العمل)
+10. [دورات الحالات](#دورات-الحالات)
+11. [المسارات (API)](#المسارات-api)
+12. [الأمان وسلامة البيانات](#الأمان-وسلامة-البيانات)
+13. [المهمة المجدولة](#المهمة-المجدولة)
+14. [التحقق من سلامة البيانات](#التحقق-من-سلامة-البيانات)
+15. [حدود معروفة وما هو خارج النطاق](#حدود-معروفة-وما-هو-خارج-النطاق)
+
+---
+
+## الميزات
+
+- **بنك الساعات:** رصيد كلي ومحجوز ومتاح لكل مستخدم، بساعات **صحيحة فقط**. هدية ترحيب عند التسجيل، وشراء ساعات بدفع محاكى.
+- **ملف المهارات:** كل مستخدم له مهارات يقدمها (`OFFER`) ومهارات يحتاجها (`WANT`)، والمطابقة مبنية عليهما.
+- **المطابقة:** اقتراحات، وبحث بتصنيف أو بنص (وصف المهارة واسم التصنيف) مع تطبيع عربي. تطابق الجهتين أولاً، ثم الأعضاء المميزون، ثم الأعلى تقييماً. كل شخص يظهر مرة واحدة.
+- **عروض بنوعين:**
+  - **خدمة (`SERVICE`):** أيام تسليم، والتسليم **بملف إلزامي**.
+  - **درس (`LESSON`):** موعد جلسة محدد، والمقدم لا يؤكد قبل الموعد، والطالب يؤكد حضوره.
+- **التفاوض:** المقدم يحدد الساعات والموعد ونوع الجلسة، والطالب يقبل أو يرفض فقط (بلا عروض مضادة).
+- **الاتفاقيات وحجز الساعات:** تُحجز ساعات الطالب عند القبول، وتنتقل للمقدم بعد التأكيد.
+- **النزاعات:** اعتراض الطالب بنص، ورد المقدم، وقرار نهائي من الأدمن (لصالح المقدم، أو الطالب، أو تقسيم بساعات صحيحة). يرى الأدمن ملف التسليم قبل القرار.
+- **التقييم والشارات:** تقييم متبادل بعد الاتفاقيات المكتملة. شارات «عضو موثوق» و«خبير في المجتمع» و«موثّق» تُحسب عند العرض ولا تُخزَّن.
+- **العضوية المميزة:** اشتراك شهري (محاكى): شارة توثيق وأفضلية في المطابقة.
+- **الشركات:** تسجيل بموافقة الأدمن، باقة شهرية، إضافة موظفين وإزالتهم، وساعات شهرية للموظفين.
+- **لوحة الأدمن:** المستخدمون، التصنيفات، الشركات، النزاعات، الإعدادات، الإحصائيات والتحليلات (سلاسل زمنية وتوزيعات) جاهزة للرسوم البيانية.
+- **الإجراءات المعلقة:** `GET /me/pending` يعطي الواجهة أرقام ما ينتظر إجراء المستخدم (للشارات والتنبيهات).
+
+---
+
+## التقنيات
+
+| الطبقة | التقنية |
+|---|---|
+| الإطار | NestJS + TypeScript |
+| قاعدة البيانات | PostgreSQL + Prisma 7 (مع `@prisma/adapter-pg`) |
+| المصادقة | JWT (access + refresh مع تدوير) عبر Passport، وbcrypt |
+| الحماية | `@nestjs/throttler`، helmet، CORS، `class-validator` |
+| الكاش | `@nestjs/cache-manager` (في الذاكرة) |
+| المهام | `@nestjs/schedule` |
+| رفع الملفات | Multer (صور شخصية + ملفات التسليم) |
+| التوثيق | Swagger (OpenAPI) + مجموعة Postman |
+
+---
+
+## التشغيل السريع
+
+**المتطلبات:** Node.js 20 أو أحدث، وPostgreSQL.
 
 ```bash
-$ npm install
+# 1) الحزم
+npm install
+
+# 2) متغيرات البيئة (ثم عدّل القيم، وأنشئ قاعدة بيانات اسمها skillink)
+cp .env.example .env
+
+# 3) بناء الجداول (يشمل قيود CHECK والفهارس اليدوية داخل ملفات migration)
+npx prisma migrate dev
+
+# 4) توليد Prisma Client (في Prisma 7 لا يُولَّد تلقائياً بعد migrate)
+npx prisma generate
+
+# 5) البيانات الأساسية: الأدمن + الإعدادات + التصنيفات
+npx prisma db seed
+
+# 6) (اختياري) بيانات العرض: 34 مستخدماً، 57 اتفاقية، نزاعات، ملفات تسليم...
+npm run seed:demo
+
+# 7) التشغيل
+npm run start:dev
 ```
 
-## Compile and run the project
+- الخادم: `http://localhost:3000/api`
+- توثيق Swagger: `http://localhost:3000/api/docs` (سجّل الدخول ثم زر **Authorize** والصق الـ `accessToken`)
+- لإعادة البناء من الصفر: `npx prisma migrate reset` ثم `npm run seed:demo` (الأول يشغّل البيانات الأساسية تلقائياً).
 
+> **Prisma 7:** رابط قاعدة البيانات في `prisma.config.ts` وليس في `schema.prisma`. والـ client يُولَّد في `src/generated/prisma` (غير مرفوع على Git) ويتصل عبر driver adapter.
+
+---
+
+## متغيرات البيئة
+
+| المتغير | الوصف | مثال |
+|---|---|---|
+| `PORT` | منفذ الخادم | `3000` |
+| `DATABASE_URL` | رابط PostgreSQL | `postgresql://postgres:PASSWORD@localhost:5432/skillink?schema=public` |
+| `JWT_ACCESS_SECRET` | سر توكن الدخول | سلسلة عشوائية طويلة |
+| `JWT_REFRESH_SECRET` | سر توكن التجديد، **يجب أن يختلف** عن السابق | سلسلة عشوائية طويلة |
+| `JWT_ACCESS_EXPIRES` | عمر توكن الدخول | `15m` |
+| `JWT_REFRESH_EXPIRES` | عمر توكن التجديد | `7d` |
+| `CORS_ORIGIN` | أصول الواجهة المسموحة (مفصولة بفاصلة) | `http://localhost:5173` |
+
+الخادم يرفض الإقلاع إن نقص `DATABASE_URL` أو أحد السرّين أو تطابق السرّان. وتوليد سر قوي:
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-## Run tests
+---
 
-```bash
-# unit tests
-$ npm run test
+## الأوامر
 
-# e2e tests
-$ npm run test:e2e
+| الأمر | الوظيفة |
+|---|---|
+| `npm run start:dev` | تشغيل للتطوير (إعادة تحميل تلقائية) |
+| `npm run build` ثم `node dist/main` | بناء وتشغيل |
+| `npx prisma migrate dev` | تطبيق/إنشاء migration |
+| `npx prisma generate` | توليد Prisma Client |
+| `npx prisma db seed` | البيانات الأساسية |
+| `npm run seed:demo` | بيانات العرض (تتوقف إن كانت موجودة) |
+| `npm run seed:demo:dry` | يبني خطة بيانات العرض ويفحصها ويطبع ملخصاً، **بدون** أي اتصال بالقاعدة |
+| `npx prisma migrate reset` | مسح القاعدة وإعادة البناء |
 
-# test coverage
-$ npm run test:cov
+---
+
+## حسابات التجربة
+
+تُنشأ بعد `npm run seed:demo`. كلمة المرور لكل الحسابات **`Pass1234`**، عدا الأدمن.
+
+| الدور | البريد | ما يميزه |
+|---|---|---|
+| أدمن | `admin@skillink.com` (كلمة المرور `Admin@12345`) | النزاعات والشركات والإحصائيات |
+| شركة معتمدة | `acme@test.com` | باقة سارية وموظفان |
+| شركة بانتظار الموافقة | `nova@demo.com` | الدخول يعطي 403 حتى يوافق الأدمن |
+| شركة مرفوضة | `orbit@demo.com` | |
+| شركة بباقة منتهية | `delta@demo.com` | موظفها `zaki@demo.com` بلا مزايا |
+| مستخدم | `reem@test.com` | طلب وارد، وعرض بانتظار قرارها، ورصيدها محجوز كله |
+| مقدم مميز وخبير | `samer@test.com` | شارات موثوق وخبير ومميز، ويظهر بمهارتين في المطابقة |
+| مستخدم | `yousef@demo.com` | خدمة مسلّمة بملف بانتظار تأكيده |
+| مستخدم | `lina@demo.com` | درس مسلّم بمهلة تأكيد تلقائي منتهية |
+| مستخدم | `ibrahim@demo.com` | عرض **درس** بانتظار قراره |
+| مستخدمان | `sara@demo.com` و`tariq@demo.com` | نزاع على خدمة بملف تسليم |
+| مستخدم | `salma@demo.com` | نزاع على درس (بلا ملف) |
+| مستخدم مميز | `dana@demo.com`، `khaled@demo.com` | عضوية سارية |
+| عضوية منتهية | `lamis@demo.com` | |
+| حساب معطّل | `ghost@demo.com` | الدخول يعطي 403، ولا يظهر في المطابقة |
+| ملف غير مكتمل | `newbie@demo.com` | بلا مهارة يقدمها وبلا نشاط |
+| موظفا Acme | `emp1@test.com`، `emp2@test.com` | مزايا مميزة عبر باقة الشركة |
+
+> هذه حسابات للتجربة فقط. **غيّر كلمة مرور الأدمن** قبل أي عرض.
+
+---
+
+## هيكل المشروع
+
+```
+prisma/
+  schema.prisma          النموذج (13 جدولاً فعّالاً)
+  seed.ts                أدمن + إعدادات + تصنيفات
+  seed-demo.ts           بيانات العرض (خطة تُفحص ثم تُكتب)
+  migrations/            تشمل قيود CHECK والفهرس الجزئي
+prisma.config.ts         رابط القاعدة وأمر الـ seed
+src/
+  main.ts  app.module.ts
+  generated/prisma/      (يُولَّد، غير مرفوع)
+  prisma/  settings/     الوصول للقاعدة، والإعدادات من الجدول مع كاش
+  common/                decorators, guards, filters, interceptors, dto, types, utils
+  auth/  users/  skills/  categories/  matching/
+  requests/  agreements/  hours/  disputes/  ratings/
+  payments/  companies/  me/        الإجراءات المعلقة
+  tasks/                 المهمة المجدولة
+  admin/                 المستخدمون والإعدادات والإحصائيات
+    analytics/           مؤشرات وسلاسل زمنية وتوزيعات للرسوم
+storage/deliveries/      ملفات التسليم (خاص، غير مقدَّم كملفات static)
+uploads/avatars/         الصور الشخصية (عام)
 ```
 
-## Deployment
+---
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## الأدوار والصلاحيات
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+| الدور | ماذا يفعل |
+|---|---|
+| `USER` | يقدّم ويطلب في آن واحد بحساب واحد: ملف المهارات، البحث، الطلبات والعروض، الاتفاقيات، النزاعات، التقييم، الدفع |
+| `COMPANY` | يسجل وينتظر موافقة الأدمن، يدفع الباقة، يضيف الموظفين ويزيلهم. لا يقدّم مهارات ولا يطلبها |
+| `ADMIN` | يدير المستخدمين والتصنيفات والشركات، يفصل في النزاعات، يضبط الإعدادات، يرى الإحصائيات |
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+- موظف الشركة **مستخدم عادي**، وارتباطه بالشركة علاقة فقط (`companyId`).
+- كل المسارات محمية افتراضياً (JWT)، والمفتوح فقط عليه `@Public()`.
+- فحص الملكية: فقط طرفا الاتفاقية يتصرفان فيها، وفقط المقدم يعرض ويسلّم، وفقط الطالب يقبل ويؤكد، وفقط الأدمن يحسم النزاع.
+
+---
+
+## قواعد العمل
+
+**الساعات**
+- ساعات صحيحة فقط. لكل مستخدم: الكلي، والمحجوز، والمتاح (= الكلي − المحجوز).
+- لا يقبل الطالب عرضاً يفوق رصيده المتاح، وعليه شراء ساعات.
+- الساعات المكتسبة والمشتراة لا تنتهي صلاحيتها، ولا استرداد للمشتراة.
+
+**الملف والمهارات**
+- أول مهارة `OFFER` تصبح المهارة الأساسية، ولا يكتمل الملف قبلها. لا تُحذف الأساسية إلا إن وُجدت `OFFER` أخرى.
+- التصنيفات يديرها الأدمن، ولا تُحذف بل تُخفى.
+
+**الطلب والعرض**
+- لا طلب مفتوح مكرر لنفس المهارة، ولا طلب من النفس.
+- مهلة الرد 3 أيام، ثم يصير الطلب `EXPIRED` (تتولاه المهمة المجدولة).
+
+**التسليم**
+- **خدمة:** المقدم يرفع ملفاً (حتى 10MB) وملاحظة اختيارية. يبدأ عدّ مهلة التأكيد التلقائي.
+- **درس:** «تمت الجلسة» لا تعمل قبل موعد الجلسة، وبلا ملف.
+- الطالب يؤكد الاستلام أو الحضور، أو يعترض.
+- إن سكت الطالب 3 أيام يُؤكَّد تلقائياً (الاتفاقية المتنازع عليها لا تُؤكَّد تلقائياً).
+- الإلغاء: المقدم قبل التسليم، والطالب فقط **بعد انتهاء الموعد** (موعد التسليم أو موعد الجلسة). تعود الساعات كاملة للطالب.
+- رقم هاتف الطرف الآخر يظهر بعد قبول الاتفاقية ما لم تُلغَ. لا يوجد نظام دردشة.
+
+**النزاع**
+- السبب والرد نصان فقط، والقرار نهائي بلا استئناف.
+- إن لم يرد المقدم خلال 3 أيام يحكم الأدمن بناءً على كلام الطالب.
+- القرارات: `FOR_PROVIDER` (كل الساعات للمقدم، والاتفاقية `COMPLETED`)، `FOR_STUDENT` (كلها للطالب، `CANCELLED`)، `SPLIT` (للمقدم من 1 إلى الساعات−1، والباقي للطالب، `COMPLETED`).
+
+**التقييم والشارات**
+- مرة واحدة لكل طرف في كل اتفاقية مكتملة، بلا تعديل.
+- **عضو موثوق:** 5 اتفاقيات مكتملة كمقدم بمتوسط 4 أو أكثر. **خبير:** 20 ساعة مستلمة بمتوسط 4.5 أو أكثر. **موثّق:** عضوية سارية (وليس تحققاً من الهوية).
+
+**العضوية والباقات**
+- العضوية 30 يوماً بسعر ثابت من الإعدادات. التجديد المبكر يمدد من تاريخ الانتهاء الحالي.
+- باقة الشركة 30 يوماً، بحد أقصى لعدد الموظفين. الموظف يرتبط بشركة واحدة، ويحتفظ بساعاته عند إزالته وتنتهي مزاياه المميزة.
+- انتهاء العضوية والباقة يُحسب من التاريخ ولا يحتاج مهمة.
+
+**الإعدادات** (جدول `settings`، يعدّلها الأدمن بتحقق من القيمة، بلا تغيير كود): الهدية الترحيبية، المهل (الرد، التأكيد التلقائي، رد النزاع)، سعر العضوية والساعة والباقة، مدة العضوية، الحد الأقصى لموظفي الشركة وساعاتهم الشهرية، وشروط الشارات.
+
+---
+
+## دورات الحالات
+
+الانتقالات الممنوعة تُرفض (مثلاً لا تأكيد استلام قبل «تم التسليم»).
+
+```
+الطلب:       PENDING → OFFERED → ACCEPTED
+                 ↓         ↓
+        REJECTED / CANCELLED / EXPIRED
+
+الاتفاقية:   ACTIVE → DELIVERED → COMPLETED
+                ↓          ↓
+            CANCELLED   DISPUTED → COMPLETED (لصالح المقدم أو تقسيم)
+                                 → CANCELLED (لصالح الطالب)
+
+النزاع:      AWAITING_PROVIDER → OPEN → RESOLVED
+الشركة:      PENDING → APPROVED | REJECTED
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+**حركة الساعات**
 
-## Observability
+| الحدث | الطالب | المقدم |
+|---|---|---|
+| قبول العرض | المحجوز + الساعات | — |
+| تأكيد الاستلام | الكلي والمحجوز − الساعات | الكلي + الساعات |
+| إلغاء الاتفاقية | المحجوز − الساعات (تعود متاحة) | — |
+| نزاع لصالح المقدم | كما في التأكيد | الكلي + الساعات |
+| نزاع لصالح الطالب | المحجوز − الساعات | — |
+| تقسيم | تنتقل حصة المقدم وتُحرَّر الباقي | الكلي + حصته |
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+---
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+## المسارات (API)
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+المسار الأساسي `/api`. الأمثلة الكاملة (الطلبات والردود) في ملف **Postman** المرفق، والتوثيق التفاعلي في **Swagger**.
 
-This project is already instrumented. Create a free account at [observe.nestjs.com](https://observe.nestjs.com), add an application, and paste the generated app key and secret into the `ObserveModule.forRoot()` call in `src/app.module.ts`.
+**الرد الموحد**
+```json
+{ "success": true, "data": { } }
+{ "success": false, "statusCode": 409, "error": "Conflict", "message": "...", "path": "/api/...", "timestamp": "..." }
+```
+القوائم: `data = { items: [...], meta: { page, limit, total, totalPages } }` (الحد الأقصى `limit = 50`).
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+| الوحدة | أهم المسارات |
+|---|---|
+| auth | `POST /auth/register` · `/register-company` · `/login` · `/refresh` · `/logout` · `GET /auth/me` |
+| users | `GET/PATCH /users/me` · `POST /users/me/avatar` · `GET /users/:id` |
+| categories | `GET /categories` · (أدمن) `GET /categories/all` · `POST` · `PATCH /:id` |
+| skills | `GET /skills/me` · `POST /skills` · `PATCH/DELETE /skills/:id` |
+| matching | `GET /matching/suggestions` · `GET /matching/search?categoryId=&q=` |
+| requests | `POST /requests` · `GET /sent` · `/received` · `/:id` · `POST /:id/offer` · `/reject` · `/cancel` · `/decline-offer` |
+| agreements | `POST /agreements` (قبول العرض) · `GET` · `GET /:id` · `POST /:id/deliver` · `/confirm` · `/cancel` · `GET /:id/delivery-file` |
+| hours | `GET /hours/me` · `GET /hours/transactions` |
+| disputes | `POST /disputes` · `GET /mine` · `GET /:id` · `POST /:id/reply` |
+| ratings | `POST /ratings` · `GET /ratings/agreement/:id` · `/ratings/user/:id` |
+| payments | `GET /payments/prices` · `POST /payments/premium` · `/payments/hours` · `GET /payments/me` |
+| companies | `GET /companies/me` · `POST /package/pay` · `POST /employees` · `DELETE /employees/:userId` |
+| me | `GET /me/pending` |
+| admin | `GET /admin/users` · `POST /users/:id/disable` · `/enable` · `GET/PATCH /settings` · `GET /stats` · `POST /tasks/run` |
+| admin/companies | `GET` · `POST /:id/approve` · `/:id/reject` |
+| admin/disputes | `GET` · `POST /:id/decide` |
+| admin/analytics | `GET /overview` · `/timeseries?days=` · `/categories` · `/distributions` |
 
-## Resources
+**ملاحظات**
+- رفع ملف التسليم: `POST /agreements/:id/deliver` بـ `multipart/form-data` (الحقل `file` والحقل `note`) للخدمة، وبلا body للدرس.
+- تحميل الملف يرجع الملف نفسه (وليس JSON) مع `Content-Disposition: attachment`، ويُطلب بترويسة `Authorization`.
+- القبول (`POST /agreements`) هو نقطة حجز الساعات، فقد يرجع 400 لعدم كفاية الرصيد المتاح.
 
-Check out a few resources that may come in handy when working with NestJS:
+---
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## الأمان وسلامة البيانات
 
-## Support
+**سلامة الساعات (جوهر المشروع)**
+- كل حركة ساعات (حجز، نقل، إرجاع، تقسيم، شراء) تتم داخل `transaction` واحدة، وتُسجَّل في `transactions_hour`.
+- قفل صف المستخدم `SELECT ... FOR UPDATE` قبل فحص الرصيد المتاح، بترتيب `id` ثابت لتفادي الـ deadlock. فلا يقبل الطالب عرضين متزامنين يتجاوزان رصيده.
+- قيود قاعدة البيانات (`CHECK`): لا رصيد سالب، ولا محجوز أكبر من الرصيد، وساعات الاتفاقية موجبة، والنجوم من 1 إلى 5.
+- الساعات أعداد صحيحة (`Int`) وليست أرقاماً عشرية.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+**انتقالات الحالات**
+- كل انتقال بـ `updateMany` مع شرط الحالة السابقة، فلا يمر انتقالان متزامنان (يُرجع 409).
+- قيود فريدة: تقييم واحد لكل طرف في كل اتفاقية، ومهارة أساسية واحدة لكل مستخدم (فهرس جزئي)، وموظف بشركة واحدة.
 
-## Stay in touch
+**المصادقة**
+- توكن دخول قصير (15 دقيقة)، وتوكن تجديد (7 أيام) **بتدوير**: كل تجديد يعطي زوجاً جديداً ويبطل القديم. يُخزَّن SHA-256 للتوكن، وإعادة استعمال توكن قديم تلغي الجلسة. جلسة واحدة لكل مستخدم، والخروج يلغي التجديد فوراً.
+- الحسابات المعطلة تسقط عند أول طلب، ولا يُعطَّل مستخدم لديه اتفاقيات نشطة أو نزاعات مفتوحة. التعطيل بدل الحذف.
+- كلمات المرور بـ bcrypt.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+**الحماية**
+- Throttling: 60 طلباً/دقيقة عاماً، و5 للتسجيل والدخول، و10 للدفع ورفع التسليم.
+- `ValidationPipe` بقائمة بيضاء ورفض أي حقل غير معروف، وتنظيف النصوص والبريد.
+- helmet وCORS محدد بأصول الواجهة. ومعالج أخطاء موحد يحوّل أخطاء Prisma إلى ردود مفهومة (409 و404 و400).
 
-## License
+**رفع الملفات**
+- **الصور الشخصية:** JPG وPNG وWEBP حتى 2MB، وتُقدَّم من `/uploads/avatars`.
+- **ملفات التسليم:** PDF وصور وZIP وملفات Office حتى 10MB. يُفحص **محتوى** الملف الفعلي (وليس النوع الذي يعلنه المتصفح)، وتُحفظ بأسماء UUID في `storage/deliveries` خارج المجلد العام. التحميل فقط عبر مسار محمي للطالب والمقدم والأدمن، ويُحذف أي ملف يتيم عند فشل العملية.
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+---
+
+## المهمة المجدولة
+
+تعمل كل 10 دقائق (ويمكن للأدمن تشغيلها يدوياً بـ `POST /api/admin/tasks/run`)، وهي آمنة عند التكرار:
+
+1. إنهاء الطلبات والعروض التي مرّت مهلتها (`EXPIRED`).
+2. التأكيد التلقائي للاتفاقيات المسلّمة التي مرّت مهلتها، فتنتقل الساعات للمقدم.
+3. منح الساعات الشهرية لموظفي الشركات (`lastGrantAt` يمنع المنح المكرر).
+
+---
+
+## التحقق من سلامة البيانات
+
+بعد أي اختبار، يجب أن يتطابق العمودان في كل صف:
+
+```sql
+-- المحجوز = مجموع ساعات اتفاقيات الطالب القائمة
+SELECT u.id, u."hoursReserved",
+  COALESCE((SELECT SUM(a.hours) FROM agreements a
+            WHERE a."studentId" = u.id
+              AND a.status IN ('ACTIVE','DELIVERED','DISPUTED')), 0) AS expected
+FROM users u;
+
+-- الرصيد الكلي = مجموع حركات السجل
+SELECT u.id, u."hoursBalance",
+  COALESCE((SELECT SUM(t.amount) FROM transactions_hour t
+            WHERE t."userId" = u.id
+              AND t.type IN ('GIFT','PURCHASE','TRANSFER','MONTHLY_GRANT')), 0) AS from_log
+FROM users u;
+```
+
+**اختبار التزامن:** أعطِ مستخدماً رصيد ساعتين وعرضين بساعتين لكل منهما، ثم أرسل طلبي القبول معاً. ينجح واحد ويفشل الآخر بـ 400، ولا يتجاوز المحجوز الرصيد.
+
+---
+
+## حدود معروفة وما هو خارج النطاق
+
+**حدود مقصودة لنسخة تدريبية**
+- الكاش في الذاكرة لا يُشارك بين أكثر من نسخة خادم (الحل عند التوسع: Redis).
+- جلسة واحدة لكل مستخدم، ولا تحقق من رقم الهاتف (OTP).
+- ترقيم نتائج المطابقة يتم في الذاكرة بعد الفرز، وهذا مناسب لحجم المشروع.
+- تجميع الإحصائيات اليومية بتوقيت UTC.
+- ملفات التسليم تُخزَّن على القرص المحلي (للإنتاج الحقيقي: تخزين سحابي).
+- لا اختبارات آلية بعد (يوصى باختبار e2e لحالة التزامن).
+- الإشعارات عبر الواجهة فقط: تجلب `GET /me/pending` دورياً، بلا سجل إشعارات ولا push.
+
+**خارج النطاق عمداً**
+- الورش الجماعية (جداولها موجودة في الـ schema بلا مسارات)، والمواسم والمجموعات ودعوة الأصدقاء.
+- العروض المضادة، ونظام الدردشة، والمرفقات والأدلة في النزاعات، وأي استئناف لقرار الأدمن.
+- التحقق من الهوية، والدفع الحقيقي، واسترداد الاشتراك أو الساعات المشتراة، وخوارزمية مطابقة معقدة.
